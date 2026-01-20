@@ -1371,7 +1371,7 @@ sub makeEdges
     }
     if( $N < 1 || $N > 7 )
     {
-      die "Illegal principle qunatum number:\t$N\n";
+      die "Illegal principle quantum number:\t$N\n";
     }
     if( $L < 0 || $L > 4 )
     {

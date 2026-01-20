@@ -569,6 +569,9 @@ module OCEAN_multiplet
 
   end subroutine OCEAN_create_central
 
+  ! Creates the size (2l+1)*4 Hamiltonian for the core-level spin-orbit
+  ! This is a sparse matrix, and could benefit from a more sophisticated code structure, 
+  ! but the majority of the time is likely spent in other parts of the calculation (direct)
   subroutine OCEAN_soprep( sys, complex_bse, ierr )
     use OCEAN_mpi
     use OCEAN_system
@@ -578,8 +581,8 @@ module OCEAN_multiplet
     logical, intent( inout ) :: complex_bse
     integer, intent( inout ) :: ierr
 
-    integer :: ic, jc, i
-    complex( DP ) :: ctmp, rm1
+    integer :: ic, jc, ij, i, j
+    complex( DP ) :: ctmp, rm1, U(2,2)
     complex( DP ), external :: jimel
     real( DP )  :: life_time( 2 ), l_alpha, l_beta, delta_so( 2 )
     logical :: broaden_exist
@@ -587,6 +590,7 @@ module OCEAN_multiplet
     integer :: nsphpt, isphpt
     real( DP ) :: sphsu
     real( DP ), allocatable, dimension( : ) :: xsph, ysph, zsph, wsph
+    complex(DP), allocatable, dimension( :, : ) :: cSO, fullU, temp
 
     ierr = 0
     allocate( somelr( sys%cur_run%nalpha, sys%cur_run%nalpha), someli( sys%cur_run%nalpha, sys%cur_run%nalpha) )
@@ -645,13 +649,8 @@ module OCEAN_multiplet
       do ic = 1, sys%cur_run%nalpha
          do jc = 1, sys%cur_run%nalpha
             if ( vms( ic ) .eq. vms( jc ) ) then
-!????
-!               call limel( sys%cur_run%ZNL(3), nint( cml( jc ) ), nint( cml( ic ) ), & 
-!                           vrslt, nsphpt, xsph, ysph, zsph, wsph, prefs )
-!????
                ctmp = 0
                do i = 1, 3
-!????                  ctmp = ctmp + vrslt( i ) * jimel( 0.5d0, cms( jc ), cms( ic ), i )
                  ctmp = ctmp + jimel( dble( sys%cur_run%ZNL(3) ), cml( jc ), cml( ic ), i ) & 
                              * jimel( 0.5d0, cms( jc ), cms( ic ), i )
                end do
@@ -660,12 +659,8 @@ module OCEAN_multiplet
                write(21,*) jimel( dble( sys%cur_run%ZNL(3) ), cml( jc ), cml( ic ), 1 ), &
                   sys%cur_run%ZNL(3), nint( cml( jc ) ), nint( cml( ic ) )
 #endif
-!               flush(20)
-!               write(21,*) vrslt( : ), jimel( 0.5d0, cms( jc ), cms( ic ), 1 )
-!               ctmp = -xi * ctmp
                somelr( ic, jc ) = -xi * real( ctmp, DP )! + aimag( ctmp ) * l_alpha
                someli( ic, jc ) = - real( ctmp, DP ) * l_alpha
-!               someli( ic, jc ) = xi * aimag( ctmp ) + real( ctmp, DP ) * l_alpha
                if( ic .eq. jc ) then
                  someli( ic, jc ) = someli( ic, jc ) - l_beta !* real( ctmp, DP )
                endif
@@ -673,6 +668,46 @@ module OCEAN_multiplet
          end do
       end do
     endif
+
+    ! if the spin axis is not along +/- z, then we rotate
+    if( 1.0_DP - abs(sys%spin_cosTheta) .gt. 1.0d-12 ) then
+      ! cos(theta/2) = sqrt( (1 + cos(theta))/2)
+      U(1,1) = sqrt( 0.5_DP*(1.0_DP + sys%spin_cosTheta))
+      ! sin(theta/2) = sqrt( (1 - cos(theta))/2)
+      U(2,1) = - conjg( sys%spin_eiphi ) * sqrt( 0.5_DP*(1.0_DP - sys%spin_cosTheta))
+      U(1,2) = sys%spin_eiphi * sqrt( 0.5_DP*(1.0_DP - sys%spin_cosTheta))
+      U(2,2) = U(1,1)
+      ! This loop structure means that this subroutine doesn't need to know ordering of alpha
+      !  since the loop is small and only run once, all the if statements don't matter
+      allocate(  cSO( sys%cur_run%nalpha, sys%cur_run%nalpha ), &
+                fullU( sys%cur_run%nalpha, sys%cur_run%nalpha ), &
+                 temp( sys%cur_run%nalpha, sys%cur_run%nalpha ) )
+      cSO(:,:) = 0.0_DP
+      fullU(:,:) = 0.0_DP
+      do ic = 1, sys%cur_run%nalpha
+        do jc = 1, sys%cur_run%nalpha
+          cSO(jc,ic) = cmplx( somelr(jc,ic), someli(jc,ic), DP )
+          ! only mixing core levels here
+          if ( vms( ic ) .eq. vms( jc ) .and. cml( ic ) .eq. cml( jc ) ) then
+            i = 1
+            j = 1
+            if( cms( ic ) .gt. 0 ) i = 2
+            if( cms( jc ) .gt. 0 ) j = 2
+            fullU( jc, ic ) = U(j,i)
+          endif
+        enddo
+      enddo
+      temp = matmul( cSO, fullU )
+      cSO = matmul( conjg(transpose(fullU)), temp )
+      do ic = 1, sys%cur_run%nalpha
+        do jc = 1, sys%cur_run%nalpha
+          somelr(jc,ic) = real( cSO(jc,ic), DP )
+          someli(jc,ic) = aimag( cSO(jc,ic) )
+        enddo
+      enddo
+      deallocate( cSO, fullU, temp )
+    endif
+    
 
 #ifdef MPI
     if( nproc .gt. 1 ) then
@@ -1611,6 +1646,49 @@ module OCEAN_multiplet
     endif
   end subroutine OCEAN_new_soact
 
+#if 0
+  subroutine OCEAN_val_soact( sys, in_vec, out_vec, backwards )
+    use OCEAN_system
+    use OCEAN_psi, only : OCEAN_vector
+    implicit none 
+    
+    type( O_system ), intent( in ) :: sys
+    type( OCEAN_vector ), intent( in ) :: in_vec
+    type( OCEAN_vector ), intent( inout ) :: out_vec 
+    logical, intent( in ) :: backwards
+
+
+    real(DP), allocatable :: ampr(:,:,:), ampi(:,:,:)
+    integer :: icms, icml, ikpt
+
+    allocate( ampr( npmax, LandM, 2 ), &
+              ampi( npmax, LandM, 2 )
+    ialpha = 0
+    do icms = 1, 2
+      do icml = -sys%cur_run%ZNL(3), sys%cur_run%ZNL(3)
+        ialpha = ialpha + 1
+        do ikpt = 1, sys%nkpts 
+          ampr(:,:) = 0.0_DP
+          ampi(:,:) = 0.0_DP
+          do ivms = 1, 2
+            ispin = min( ivms, sys%nspn )
+            do ihd = lmin**2+1, (lmax+1)*(lmax+1)
+              el = ceiling( sqrt( dble(ihd) ) ) - 1
+              em = ihd - (el+1)*(el+1) + el
+              do nu = 1, nrpoj( el )
+                do ibnd = 1, sys%num_bands
+                  ampr( nu, ihd, ivms ) = ampr( nu, ihd, ivms ) &
+                                        + in_vec%r( ibnd, ikpt, ialpha ) * mpcr( ibnd, ikpt, nu, em, el, ispn ) &
+                                        - in_vec%i( ibnd, ikpt, ialpha ) * mpci( ibnd, ikpt, nu, em, el, ispn )
+                enddo
+              enddo
+            enddo
+          enddo
+
+          ! make go SO
+
+  end subroutine OCEAN_val_soact
+#endif
 
 
 

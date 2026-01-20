@@ -25,6 +25,9 @@ module OCEAN_system
     real(DP)         :: haydockConvergeThreshold
     real(DP)         :: interactionScale
     real(DP)         :: gaussBroaden
+    real(DP)         :: spin_cosTheta ! For forming a spin quantization axis that isn't \hat{z}
+    complex(DP)      :: spin_eiphi    ! \hat{s}^=(sinθcosϕ, sinθsinϕ, cosθ)
+    
     integer( S_INT ) :: nkpts
     integer( S_INT ) :: nxpts
     integer( S_INT ) :: nalpha
@@ -159,6 +162,7 @@ module OCEAN_system
 
     real( DP ), parameter :: inter_min = 0.000001
     integer :: nruns, val_flag
+    real( DP ) :: vec(3), nrm
     logical :: file_exist
 
     logical :: exst
@@ -476,7 +480,27 @@ module OCEAN_system
         read(99,* ) sys%nhflag(:)
         close( 99 )
       endif
-      
+
+      sys%spin_cosTheta = 1.0_DP
+      sys%spin_eiphi = cmplx( 1.0_DP, 0.0_DP, DP )
+      inquire(file='spin_axis.ipt', exist=exst )
+      if( exst ) then
+        open(unit=99, file='spin_axis.ipt',  form='formatted', status='old' )
+        read(99,* ) vec(:)
+        close(99)
+        nrm = sqrt( dot_product(vec(:),vec(:)) )
+        ! only continue if not too small
+        if( nrm .gt. sqrt(tiny(nrm)) ) then
+          vec(:) = vec(:) / nrm
+          sys%spin_cosTheta = vec(3)
+          nrm = sqrt(vec(1)*vec(1)+vec(2)*vec(2))
+          if( nrm .gt. sqrt(tiny(nrm))) then
+            sys%spin_eiphi = cmplx( vec(1)/nrm, vec(2)/nrm, DP )
+          endif
+          write(6,'(A,3(2X,F12.9))') 'Spin axis set:', vec(:)
+        endif
+      endif
+
     endif
 #ifdef MPI
 ! Could create an mpi_datatype, but probably not worth it
@@ -595,30 +619,20 @@ module OCEAN_system
 !    call MPI_BCAST( sys%calc_type, 5, MPI_CHARACTER, root, comm, ierr )
 !    if( ierr .ne. MPI_SUCCESS ) goto 111
 
+    call MPI_BCAST( sys%spin_cosTheta, 1, MPI_DOUBLE_PRECISION, root, comm, ierr )
+    if( ierr .ne. MPI_SUCCESS ) goto 111
+    call MPI_BCAST( sys%spin_eiphi, 1, MPI_DOUBLE_COMPLEX, root, comm, ierr )
+    if( ierr .ne. MPI_SUCCESS ) goto 111
 
     endif
 
 
 #endif
-111 continue
-!    allocate( sys%cur_run, STAT=ierr )
-!    if( ierr .ne. 0 ) return
-!
-!    sys%cur_run%nalpha = sys%nalpha
-!    sys%cur_run%ZNL(:) = sys%ZNL(:)
-!    sys%cur_run%indx = 1
-!    sys%cur_run%photon = 1
-!    sys%cur_run%elname = 'F_'
-!    sys%cur_run%corelevel = '1s'
-!    sys%cur_run%basename = 'xas'
-!!    write(sys%cur_run%filename,'(A,A,A,I2.2,A,A,A,I2.2)') sys%cur_run%basename, &
-!!          '_', sys%cur_run%elname, '.', sys%cur_run%indx, '_', sys%cur_run%corelevel, &
-!!          '_', sys%cur_run%photon
-!    sys%cur_run%tau(:) = 0.0_DP
     call OCEAN_runlist_init( sys, nruns, ierr )
     sys%nruns = nruns
 
     call check_for_grid(ierr)
+111 continue
 
   end subroutine OCEAN_sys_init
 

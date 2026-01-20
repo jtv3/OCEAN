@@ -1,4 +1,4 @@
-! Copyright (C) 2010,2016 OCEAN collaboration
+! Copyright (C) 2010,2016, 2025 OCEAN collaboration
 !
 ! This file is part of the OCEAN project and distributed under the terms 
 ! of the University of Illinois/NCSA Open Source License. See the file 
@@ -13,7 +13,8 @@ subroutine jtvsub( lmin, lmax, nproj, npmax, lc, nbsemel, powmax, ifcn, stext, e
   real( kind = kind( 1.0d0 ) ), dimension( nsphpt ) :: xsph, ysph, zsph, wsph
   real( kind = kind( 1.0d0 ) ) :: prefs( 0 : 1000 )
   integer :: lmin, lmax, npmax, lc, powmax, nsemi
-  real( kind = kind( 1.0d0 ) ) :: ehat( 3 ), qhat( 3 ), qmag
+  real( kind = kind( 1.0d0 ) ) :: qhat( 3 ), qmag
+  complex( kind = kind( 1.0d0 ) ) :: ehat( 3 )
   character(len=10) :: spcttype, stext
   integer :: nproj( lmin : lmax )
   real( kind = kind(1.0d0)) :: ifcn( npmax, 0 : powmax, lmin : lmax), &
@@ -22,9 +23,9 @@ subroutine jtvsub( lmin, lmax, nproj, npmax, lc, nbsemel, powmax, ifcn, stext, e
   complex( kind = kind( 1.0d0 ) ) :: nbsemel( npmax, -lmax : lmax, lmin : lmax, -lc : lc )
   !
   integer :: i, j, l, m, mc, lpick, lt, lldos, mldos, msign, isemi, li, mi
-  real( kind = kind( 1.0d0 ) ) :: edot, qdot, jlmel( npmax, 0 : lmax + lc, lmin : lmax ), pl
+  real( kind = kind( 1.0d0 ) ) :: qdot, jlmel( npmax, 0 : lmax + lc, lmin : lmax ), pl
   real( kind = kind( 1.0d0 ) ) :: ldosmel( npmax  )
-  complex( kind = kind( 1.0d0 )) :: csu( powmax ), ylm, ylcmc, iqmag, rp, rm1, angint, mip, cpr
+  complex( kind = kind( 1.0d0 )) :: csu( powmax ), ylm, ylcmc, iqmag, rp, rm1, angint, mip, cpr, edot
   logical :: mdos
   !
   logical, parameter :: PCCP2022 = .false. ! The behavior in Vinson, PCCP 2022 is incorrect
@@ -111,7 +112,7 @@ subroutine jtvsub( lmin, lmax, nproj, npmax, lc, nbsemel, powmax, ifcn, stext, e
         do m = -l, l
            select case( spcttype )
               !
-           case( 'dipole', 's-dipole', 'p-dipole', 'd-dipole' )
+           case( 'dipole', 's-dipole', 'p-dipole', 'd-dipole', 'r-dipole', 'l-dipole' )
               csu(:) = 0
               do i = 1, nsphpt
                  call getylm( lc, mc, xsph( i ), ysph( i ), zsph( i ), ylcmc, prefs )
@@ -131,7 +132,7 @@ subroutine jtvsub( lmin, lmax, nproj, npmax, lc, nbsemel, powmax, ifcn, stext, e
               end do
               nbsemel( 1 : nproj( l ), m, l, mc ) = csu(1) * ifcn( 1 : nproj( l ), 2, l )
               !
-           case( 'quad', 's-quad', 'p-quad', 'd-quad' )
+           case( 'quad', 's-quad', 'p-quad', 'd-quad', 'r-quad', 'l-quad' )
               csu(:) = 0
               do i = 1, nsphpt
                  call getylm( lc, mc, xsph( i ), ysph( i ), zsph( i ),  ylcmc, prefs )
@@ -144,7 +145,7 @@ subroutine jtvsub( lmin, lmax, nproj, npmax, lc, nbsemel, powmax, ifcn, stext, e
               nbsemel( 1 : nproj( l ), m, l, mc ) = csu( 1 ) * ifcn( 1 : nproj( l ), 1, l ) + &
                    csu( 2 ) * ifcn( 1 : nproj( l ), 2, l ) * 0.5d0 ! Joly factor
               !
-           case( 'quadalone', 's-quadalone', 'p-quadalone', 'd-quadalone' )
+           case( 'quadalone', 's-quadalone', 'p-quadalone', 'd-quadalone', 'l-quadalone', 'r-quadalone' )
               csu(:) = 0
               do i = 1, nsphpt
                  call getylm( lc, mc, xsph( i ), ysph( i ), zsph( i ), ylcmc, prefs )

@@ -1,4 +1,4 @@
-! Copyright (C) 2010, 2024 OCEAN collaboration
+! Copyright (C) 2010, 2024-2025 OCEAN collaboration
 !
 ! This file is part of the OCEAN project and distributed under the terms 
 ! of the University of Illinois/NCSA Open Source License. See the file 
@@ -15,6 +15,7 @@ subroutine cmjtv( nsphpt, xsph, ysph, zsph, wsph, prefs )
   integer :: l, m, iproj, mc, npmax, nqproj, atno, nc, lc, lmin, lmax, ip, powmax, &
              i, nsemi, lsemi, ltest, ntest, j, stat
   real( kind = kind( 1.0d0 ) ) :: dqproj, qhat( 3 ), ehat( 3 ), ephotev, lam, pi, q, dummy
+  complex( kind = kind( 1.0d0 ) ) :: ehatC( 3 )
   integer, allocatable :: nproj( : )
   character(len=2) :: stringNL
   character(len=4) :: add04
@@ -73,13 +74,13 @@ subroutine cmjtv( nsphpt, xsph, ysph, zsph, wsph, prefs )
   qhat( : ) = qhat( : ) / sqrt( sum( qhat( : ) ** 2 ) )
   write ( 6, '(3(1f10.5))' ) ehat( : ), qhat( : )
   select case( spcttype )
-  case( 'dipole', 's-dipole', 'p-dipole', 'd-dipole' )
+  case( 'dipole', 's-dipole', 'p-dipole', 'd-dipole', 'r-dipole', 'l-dipole' )
      lam = 10000.0d0 / ( ephotev * 0.806554445d0 )
      q = 0.529177d0 * ( 2.0d0 * pi / lam )
-  case( 'quad', 's-quad', 'p-quad', 'd-quad' )
+  case( 'quad', 's-quad', 'p-quad', 'd-quad', 'r-quad', 'l-quad' )
      lam = 10000.0d0 / ( ephotev * 0.806554445d0 )
      q = 0.529177d0 * ( 2.0d0 * pi / lam )
-  case( 'quadalone', 's-quadalone', 'p-quadalone', 'd-quadalone' )
+  case( 'quadalone', 's-quadalone', 'p-quadalone', 'd-quadalone', 'r-quadalone', 'l-quadalone' )
      lam = 10000.0d0 / ( ephotev * 0.806554445d0 )
      q = 0.529177d0 * ( 2.0d0 * pi / lam )
   case( 'NRIXS' )
@@ -98,6 +99,14 @@ subroutine cmjtv( nsphpt, xsph, ysph, zsph, wsph, prefs )
 
   end select
   write ( 6, '(1a4,1f10.5,a)' ) 'q = ', q, ' inverse Bohrs'
+  !
+  if ( spcttype(1:2) .eq. 'r-' ) then
+    ehatC = circEhat( qhat, +1 )
+  elseif( spcttype(1:2) .eq. 'l-' ) then
+    ehatC = circEhat( qhat, -1 )
+  else
+    ehatC(:) = ehat(:)
+  endif
   !
   if( spcttype(1:2) .eq. 'tp' ) then
     write(f12, '(1A9,I3.3)') 'corezetaz', atno
@@ -178,7 +187,7 @@ subroutine cmjtv( nsphpt, xsph, ysph, zsph, wsph, prefs )
     allocate( semifcn( 0, 0, 0, 0 ), c2c( 0, 0 ), semiReducedEnergy( 0 ) )
   endif
   ! calculate full matrix elements
-  call jtvsub( lmin, lmax, nproj, npmax, lc, nbsemel, powmax, ifcn, spcttype, ehat, qhat, q, &
+  call jtvsub( lmin, lmax, nproj, npmax, lc, nbsemel, powmax, ifcn, spcttype, ehatC, qhat, q, &
        nsphpt, xsph, ysph, zsph, wsph, prefs, nsemi, semifcn, semiReducedEnergy, c2c )
   !
   ! output matrix elements in desired order
@@ -221,5 +230,57 @@ subroutine cmjtv( nsphpt, xsph, ysph, zsph, wsph, prefs )
 
       read(st(1:1),*) nl(1)
     end subroutine decodeStringNL
+
+  ! Takes the momentum direction and then returns a complex polarization for right (+1) or 
+  ! left (-1) circularly polarized light
+  pure function circEhat( q, helicity ) result( ehat )
+    integer, parameter :: DP = kind( 1.0d0 )
+    real(DP), intent( in ) :: q(3)
+    integer, intent( in ) :: helicity
+    complex(DP) :: ehat(3)
+
+    real(DP) :: a(3), u(3), v(3), n, s
+    real( kind = DP ), parameter :: tol = 1.0d-12
+
+    ! Will not return correct results if q is not normalized
+    ! no check is done
+    a = (/ 0.0_DP, 0.0_DP, 1.0_DP /)
+    if( dot_product( q, a ) .gt. 0.95_DP ) then
+      a = (/ 0.0_DP, 1.0_DP, 0.0_DP /)
+    endif
+
+    ! u = normalize( a x q )
+    u(1) = a(2)*q(3) - a(3)*q(2)
+    u(2) = a(3)*q(1) - a(1)*q(3)
+    u(3) = a(1)*q(2) - a(2)*q(1)
+    n = sqrt( sum( u**2 ) )
+    if ( n <= tol ) then
+       ! Fallback if a was unlucky; use x-axis
+       a = (/ 1.0_DP, 0.0_DP, 0.0_DP /)
+       u(1) = a(2)*q(3) - a(3)*q(2)
+       u(2) = a(3)*q(1) - a(1)*q(3)
+       u(3) = a(1)*q(2) - a(2)*q(1)
+       n = sqrt( sum( u**2 ) )
+       if ( n <= tol ) u = (/ 1.0_DP, 0.0_DP, 0.0_DP /)  ! ultimate guard
+    end if
+    u = u / max( n, tol )
+    ! v = normalize( q x u ) (completes right-handed triad)
+    v(1) = q(2)*u(3) - q(3)*u(2)
+    v(2) = q(3)*u(1) - q(1)*u(3)
+    v(3) = q(1)*u(2) - q(2)*u(1)
+    n = sqrt( sum( v**2 ) )
+    if ( n > tol ) v = v / n
+
+    ! helicity sign: +1=right (u - i v), -1=left (u + i v)
+    s = 1.0_DP
+    if ( helicity < 0 ) s = -1.0_DP
+    ehat(1) = cmplx( u(1), 0.0_DP, DP ) - cmplx( 0.0_DP, 1.0_DP, DP ) * s * v(1)
+    ehat(2) = cmplx( u(2), 0.0_DP, DP ) - cmplx( 0.0_DP, 1.0_DP, DP ) * s * v(2)
+    ehat(3) = cmplx( u(3), 0.0_DP, DP ) - cmplx( 0.0_DP, 1.0_DP, DP ) * s * v(3)
+
+    ! U and V are orthogonal and 1, so divide by sqrt(2)
+    ehat(:) = ehat(:) / sqrt( 2.0_DP )
+    
+  end function circEhat
 
 end subroutine cmjtv
