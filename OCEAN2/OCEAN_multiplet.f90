@@ -587,10 +587,14 @@ module OCEAN_multiplet
     real( DP )  :: life_time( 2 ), l_alpha, l_beta, delta_so( 2 )
     logical :: broaden_exist
     !
-    integer :: nsphpt, isphpt
+    integer :: nsphpt, isphpt, im, jm
     real( DP ) :: sphsu
     real( DP ), allocatable, dimension( : ) :: xsph, ysph, zsph, wsph
     complex(DP), allocatable, dimension( :, : ) :: cSO, fullU, temp
+    complex(DP), allocatable, dimension( :,:,:) :: vxx
+
+    character(len=18) :: filnam18
+    logical :: ex
 
     ierr = 0
     allocate( somelr( sys%cur_run%nalpha, sys%cur_run%nalpha), someli( sys%cur_run%nalpha, sys%cur_run%nalpha) )
@@ -706,6 +710,51 @@ module OCEAN_multiplet
         enddo
       enddo
       deallocate( cSO, fullU, temp )
+    endif
+
+    write(filnam18, '(A5,A2,A1,I2.2,A1,I2.2,A1,I4.4)' ) 'vexx.', sys%cur_run%elname, 'n', & 
+                        sys%cur_run%ZNL(2), 'l', sys%cur_run%ZNL(3), '.', sys%cur_run%indx
+    write(6,*) 'VXX', filnam18
+    inquire( file=filnam18,exist=ex )
+    if( ex ) then
+      write(6,*) 'VXX enabled'
+      open(unit=99, file=filnam18, form='formatted', status='old' )
+      allocate( vxx( -sys%cur_run%ZNL(3):sys%cur_run%ZNL(3), -sys%cur_run%ZNL(3):sys%cur_run%ZNL(3), 2 ) )
+      do ic = -sys%cur_run%ZNL(3), sys%cur_run%ZNL(3)
+        read(99,*) vxx(:,ic,1)
+        vxx(ic,ic,1) = real( vxx(ic,ic,1), DP )
+      enddo
+      if( sys%nspn .gt. 1 ) then
+        do ic = -sys%cur_run%ZNL(3), sys%cur_run%ZNL(3)
+          read(99,*) vxx(:,ic,2)
+          vxx(ic,ic,2) = real( vxx(ic,ic,2), DP )
+        enddo
+      else
+        vxx(:,:,2) = vxx(:,:,1)
+      endif
+      close(99)
+      ! The energy in vxx is added to E_0 for the hole
+      ! that means it is subtracted here because H_0 = electron_0 - hole_0
+      vxx(:,:,:) = - vxx(:,:,:) * eV2Hartree * sys%coreExchangeScale
+
+      do ic = 1, sys%cur_run%nalpha
+        im = nint( cml( ic ) )
+        do jc = 1, sys%cur_run%nalpha
+          jm = nint( cml( jc ) )
+          if ( vms( ic ) .eq. vms( jc ) .and. cms( ic ) .eq. cms( jc ) ) then
+            if( cms(ic) .lt. 0 ) then
+              somelr(jc,ic) = somelr(jc,ic) + real(vxx( jm, im, 1 ), DP )
+              someli(jc,ic) = someli(jc,ic) + aimag(vxx( jm, im, 1 ) )
+            else
+              somelr(jc,ic) = somelr(jc,ic) + real(vxx( jm, im, 2 ), DP )
+              someli(jc,ic) = someli(jc,ic) + aimag(vxx( jm, im, 2 ) )
+            endif
+          endif
+        enddo
+      enddo
+      
+      deallocate( vxx )      
+      
     endif
     
 

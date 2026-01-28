@@ -25,6 +25,7 @@ module OCEAN_system
     real(DP)         :: haydockConvergeThreshold
     real(DP)         :: interactionScale
     real(DP)         :: gaussBroaden
+    real(DP)         :: coreExchangeScale = 1.0_DP
     real(DP)         :: spin_cosTheta ! For forming a spin quantization axis that isn't \hat{z}
     complex(DP)      :: spin_eiphi    ! \hat{s}^=(sinθcosϕ, sinθsinϕ, cosθ)
     
@@ -619,6 +620,8 @@ module OCEAN_system
 !    call MPI_BCAST( sys%calc_type, 5, MPI_CHARACTER, root, comm, ierr )
 !    if( ierr .ne. MPI_SUCCESS ) goto 111
 
+    call MPI_BCAST( sys%coreExchangeScale, 1, MPI_DOUBLE_PRECISION, root, comm, ierr )
+    if( ierr .ne. MPI_SUCCESS ) goto 111
     call MPI_BCAST( sys%spin_cosTheta, 1, MPI_DOUBLE_PRECISION, root, comm, ierr )
     if( ierr .ne. MPI_SUCCESS ) goto 111
     call MPI_BCAST( sys%spin_eiphi, 1, MPI_DOUBLE_COMPLEX, root, comm, ierr )
