@@ -493,12 +493,14 @@ module OCEAN_system
         ! only continue if not too small
         if( nrm .gt. sqrt(tiny(nrm)) ) then
           vec(:) = vec(:) / nrm
-          sys%spin_cosTheta = vec(3)
+          sys%spin_cosTheta = max( min( vec(3), 1.0_DP ), -1.0_DP )
           nrm = sqrt(vec(1)*vec(1)+vec(2)*vec(2))
           if( nrm .gt. sqrt(tiny(nrm))) then
             sys%spin_eiphi = cmplx( vec(1)/nrm, vec(2)/nrm, DP )
           endif
           write(6,'(A,3(2X,F12.9))') 'Spin axis set:', vec(:)
+          write(6,'(A,F12.9)') '  Cos[theta] : ', sys%spin_cosTheta
+          write(6,'(A,F12.9,X,F12.9)')  '  exp(i phi) : ', sys%spin_eiphi
         endif
       endif
 

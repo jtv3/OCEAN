@@ -340,9 +340,9 @@ module OCEAN_multiplet
       rewind 99
 #endif
       ic = 0
-      do icms = -1, 1, 2
+      do icms = 1, -1, -2
          do icml = -sys%cur_run%ZNL(3), sys%cur_run%ZNL(3)
-            do ivms = -1, 1, 2
+            do ivms = 1, -1, -2
                ic = ic + 1
                cms( ic ) = 0.5d0 * icms
                cml( ic ) = icml
@@ -588,7 +588,7 @@ module OCEAN_multiplet
     logical :: broaden_exist
     !
     integer :: nsphpt, isphpt, im, jm
-    real( DP ) :: sphsu
+    real( DP ) :: sphsu, cosHalfTheta, sinHalfTheta
     real( DP ), allocatable, dimension( : ) :: xsph, ysph, zsph, wsph
     complex(DP), allocatable, dimension( :, : ) :: cSO, fullU, temp
     complex(DP), allocatable, dimension( :,:,:) :: vxx
@@ -673,13 +673,20 @@ module OCEAN_multiplet
       end do
     endif
 
-    ! if the spin axis is not along +/- z, then we rotate
-    if( 1.0_DP - abs(sys%spin_cosTheta) .gt. 1.0d-12 ) then
+    ! if the spin axis is not along + z, then we rotate
+    ! TODO: Currently U is built dn/up ordering, but then we have an if statement to 
+    !  figure out mapping to fullU (via cms), so maybe it would be better to flip everything
+    if( 1.0_DP - sys%spin_cosTheta .gt. 1.0d-12 ) then
       ! cos(theta/2) = sqrt( (1 + cos(theta))/2)
-      U(1,1) = sqrt( 0.5_DP*(1.0_DP + sys%spin_cosTheta))
+      cosHalfTheta = sqrt( max( 0.5_DP*(1.0_DP + sys%spin_cosTheta), 0.0_DP ) )
+      sinHalfTheta = sqrt( max( 0.5_DP*(1.0_DP - sys%spin_cosTheta), 0.0_DP ) )
+      U(1,1) = cosHalfTheta
+!      U(1,1) = sqrt( 0.5_DP*(1.0_DP + sys%spin_cosTheta))
       ! sin(theta/2) = sqrt( (1 - cos(theta))/2)
-      U(2,1) = - conjg( sys%spin_eiphi ) * sqrt( 0.5_DP*(1.0_DP - sys%spin_cosTheta))
-      U(1,2) = sys%spin_eiphi * sqrt( 0.5_DP*(1.0_DP - sys%spin_cosTheta))
+      U(2,1) = - conjg( sys%spin_eiphi ) * sinHalfTheta
+      U(1,2) = sys%spin_eiphi * sinHalfTheta
+!      U(2,1) = - conjg( sys%spin_eiphi ) * sqrt( 0.5_DP*(1.0_DP - sys%spin_cosTheta))
+!      U(1,2) = sys%spin_eiphi * sqrt( 0.5_DP*(1.0_DP - sys%spin_cosTheta))
       U(2,2) = U(1,1)
       ! This loop structure means that this subroutine doesn't need to know ordering of alpha
       !  since the loop is small and only run once, all the if statements don't matter
@@ -701,8 +708,11 @@ module OCEAN_multiplet
           endif
         enddo
       enddo
-      temp = matmul( cSO, fullU )
-      cSO = matmul( conjg(transpose(fullU)), temp )
+!      temp = matmul( cSO, fullU )
+!      cSO = matmul( conjg(transpose(fullU)), temp )
+      ! for holes rotate with U^* H U^T
+      temp = matmul( cSO, transpose(fullU) )
+      cSO = matmul( conjg( fullU ), temp )
       do ic = 1, sys%cur_run%nalpha
         do jc = 1, sys%cur_run%nalpha
           somelr(jc,ic) = real( cSO(jc,ic), DP )
@@ -717,6 +727,8 @@ module OCEAN_multiplet
     write(6,*) 'VXX', filnam18
     inquire( file=filnam18,exist=ex )
     if( ex ) then
+      ! if we have orbital dependent vxx, then we
+      have_spin_orbit = .true.
       write(6,*) 'VXX enabled'
       open(unit=99, file=filnam18, form='formatted', status='old' )
       allocate( vxx( -sys%cur_run%ZNL(3):sys%cur_run%ZNL(3), -sys%cur_run%ZNL(3):sys%cur_run%ZNL(3), 2 ) )
@@ -742,7 +754,7 @@ module OCEAN_multiplet
         do jc = 1, sys%cur_run%nalpha
           jm = nint( cml( jc ) )
           if ( vms( ic ) .eq. vms( jc ) .and. cms( ic ) .eq. cms( jc ) ) then
-            if( cms(ic) .lt. 0 ) then
+            if( cms(ic) .gt. 0 ) then
               somelr(jc,ic) = somelr(jc,ic) + real(vxx( jm, im, 1 ), DP )
               someli(jc,ic) = someli(jc,ic) + aimag(vxx( jm, im, 1 ) )
             else
