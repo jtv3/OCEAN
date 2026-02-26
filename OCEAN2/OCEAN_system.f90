@@ -127,6 +127,8 @@ module OCEAN_system
     type(o_run), pointer :: prev_run => null()
     type(o_run), pointer :: next_run => null()
 
+    real(DP)         :: spin_cosTheta ! For forming a spin quantization axis that isn't \hat{z}
+    complex(DP)      :: spin_eiphi    ! \hat{s}^=(sinθcosϕ, sinθsinϕ, cosθ)
   end type o_run
 
 
@@ -489,19 +491,20 @@ module OCEAN_system
         open(unit=99, file='spin_axis.ipt',  form='formatted', status='old' )
         read(99,* ) vec(:)
         close(99)
-        nrm = sqrt( dot_product(vec(:),vec(:)) )
-        ! only continue if not too small
-        if( nrm .gt. sqrt(tiny(nrm)) ) then
-          vec(:) = vec(:) / nrm
-          sys%spin_cosTheta = max( min( vec(3), 1.0_DP ), -1.0_DP )
-          nrm = sqrt(vec(1)*vec(1)+vec(2)*vec(2))
-          if( nrm .gt. sqrt(tiny(nrm))) then
-            sys%spin_eiphi = cmplx( vec(1)/nrm, vec(2)/nrm, DP )
-          endif
-          write(6,'(A,3(2X,F12.9))') 'Spin axis set:', vec(:)
-          write(6,'(A,F12.9)') '  Cos[theta] : ', sys%spin_cosTheta
-          write(6,'(A,F12.9,X,F12.9)')  '  exp(i phi) : ', sys%spin_eiphi
-        endif
+        call spinAxisToAngles( vec, sys%spin_cosTheta, sys%spin_eiPhi )
+!        nrm = sqrt( dot_product(vec(:),vec(:)) )
+!        ! only continue if not too small
+!        if( nrm .gt. sqrt(tiny(nrm)) ) then
+!          vec(:) = vec(:) / nrm
+!          sys%spin_cosTheta = max( min( vec(3), 1.0_DP ), -1.0_DP )
+!          nrm = sqrt(vec(1)*vec(1)+vec(2)*vec(2))
+!          if( nrm .gt. sqrt(tiny(nrm))) then
+!            sys%spin_eiphi = cmplx( vec(1)/nrm, vec(2)/nrm, DP )
+!          endif
+!          write(6,'(A,3(2X,F12.9))') 'Spin axis set:', vec(:)
+!          write(6,'(A,F12.9)') '  Cos[theta] : ', sys%spin_cosTheta
+!          write(6,'(A,F12.9,X,F12.9)')  '  exp(i phi) : ', sys%spin_eiphi
+!        endif
       endif
 
     endif
@@ -658,7 +661,8 @@ module OCEAN_system
     integer :: ntot, nmatch, iter, i, start_band, num_bands, val_bands, val_flag,  &
                rixs_energy, rixs_pol
     logical :: found, have_val, have_core, lflag, bflag, bwflg, aldaf, backf, semiTDA
-    real(DP) :: tmp(3)
+    real(DP) :: tmp(3), spin_cosTheta
+    complex(DP) :: spin_eiPhi
 
     ! These are optional so should be given defaults
     rixs_pol = 0
@@ -752,6 +756,30 @@ module OCEAN_system
 112       continue 
           write ( 6, '(1a15,3f10.5)' ) 'snatched alpha=', tau( : )
           close(98)
+
+          spin_cosTheta = sys%spin_cosTheta
+          spin_eiPhi = sys%spin_eiPhi
+          inquire(file='spin_axis_wyck.ipt', exist=found)
+          if( found ) then
+            open(unit=98,file='spin_axis_wyck.ipt',form='formatted',status='old')
+            rewind(98)
+            read(98,*) ntot
+            nmatch = 0
+            found = .false.
+            do iter = 1, ntot
+              read(98,*) ein, tmp(:)
+              if( ein .eq. elname ) then
+                nmatch = nmatch + 1
+                if( nmatch .eq. indx ) then
+                  call spinAxisToAngles( tmp, spin_cosTheta, spin_eiPhi )
+                  goto 113
+                endif
+              endif
+            enddo
+            write(6,*) 'WARNING!! spin_axis_wyck.ipt file present, did not contain specific atom!'
+113         continue
+            close(98)
+          endif
 
           bwflg = .false.
         endif
@@ -897,6 +925,10 @@ module OCEAN_system
       if( ierr .ne. MPI_SUCCESS ) goto 111
       call MPI_BCAST( semiTDA, 1, MPI_LOGICAL, root, comm, ierr )
       if( ierr .ne. MPI_SUCCESS ) goto 111
+      call MPI_BCAST( spin_cosTheta, 1, MPI_DOUBLE_PRECISION, root, comm, ierr )
+      if( ierr .ne. MPI_SUCCESS ) goto 111
+      call MPI_BCAST( spin_eiPhi, 1, MPI_DOUBLE_COMPLEX, root, comm, ierr )
+      if( ierr .ne. MPI_SUCCESS ) goto 111
 #endif
 
       !!!!
@@ -941,6 +973,9 @@ module OCEAN_system
       temp_cur_run%rixs_pol = rixs_pol
 
       temp_cur_run%complex_bse = sys%complex_bse
+
+      temp_cur_run%spin_cosTheta = spin_cosTheta  
+      temp_cur_run%spin_eiPhi = spin_eiPhi
       
 !      temp_cur_run%basename = 'abs'
 !      write(temp_cur_run%filename,'(A3,A1,A2,A1,I2.2,A1,A2,A1,I2.2)' ) temp_cur_run%basename, '_', temp_cur_run%elname, &
@@ -964,6 +999,30 @@ module OCEAN_system
 
     
   end subroutine OCEAN_runlist_init
+
+
+  subroutine spinAxisToAngles( vec, cosTheta, eiPhi )
+    real(DP), intent(in) :: vec(3)
+    real(DP), intent(inout) :: cosTheta 
+    complex(DP), intent(inout) :: eiPhi
+    !
+    real(DP) :: nrm, nrmVec(3)
+    !
+    nrm = sqrt( dot_product(vec(:),vec(:)) )
+    ! only continue if not too small
+    if( nrm .gt. sqrt(tiny(nrm)) ) then
+      nrmVec(:) = vec(:) / nrm
+      cosTheta = max( min( nrmVec(3), 1.0_DP ), -1.0_DP )
+      nrm = sqrt(nrmVec(1)*nrmVec(1)+nrmVec(2)*nrmVec(2))
+      if( nrm .gt. sqrt(tiny(nrm))) then
+        eiphi = cmplx( nrmVec(1)/nrm, nrmVec(2)/nrm, DP )
+      endif
+      write(6,'(A,3(2X,F12.9))') 'Spin axis set:', nrmVec(:)
+      write(6,'(A,F12.9)') '  Cos[theta] : ', cosTheta
+      write(6,'(A,F12.9,X,F12.9)')  '  exp(i phi) : ', eiphi
+    endif
+  end subroutine spinAxisToAngles
+
 
     
 end module OCEAN_system

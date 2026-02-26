@@ -678,13 +678,13 @@ module OCEAN_multiplet
     !  figure out mapping to fullU (via cms), so maybe it would be better to flip everything
     if( 1.0_DP - sys%spin_cosTheta .gt. 1.0d-12 ) then
       ! cos(theta/2) = sqrt( (1 + cos(theta))/2)
-      cosHalfTheta = sqrt( max( 0.5_DP*(1.0_DP + sys%spin_cosTheta), 0.0_DP ) )
-      sinHalfTheta = sqrt( max( 0.5_DP*(1.0_DP - sys%spin_cosTheta), 0.0_DP ) )
+      cosHalfTheta = sqrt( max( 0.5_DP*(1.0_DP + sys%cur_run%spin_cosTheta), 0.0_DP ) )
+      sinHalfTheta = sqrt( max( 0.5_DP*(1.0_DP - sys%cur_run%spin_cosTheta), 0.0_DP ) )
       U(1,1) = cosHalfTheta
 !      U(1,1) = sqrt( 0.5_DP*(1.0_DP + sys%spin_cosTheta))
       ! sin(theta/2) = sqrt( (1 - cos(theta))/2)
-      U(2,1) = - conjg( sys%spin_eiphi ) * sinHalfTheta
-      U(1,2) = sys%spin_eiphi * sinHalfTheta
+      U(2,1) = - conjg( sys%cur_run%spin_eiphi ) * sinHalfTheta
+      U(1,2) = sys%cur_run%spin_eiphi * sinHalfTheta
 !      U(2,1) = - conjg( sys%spin_eiphi ) * sqrt( 0.5_DP*(1.0_DP - sys%spin_cosTheta))
 !      U(1,2) = sys%spin_eiphi * sqrt( 0.5_DP*(1.0_DP - sys%spin_cosTheta))
       U(2,2) = U(1,1)
