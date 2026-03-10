@@ -676,7 +676,7 @@ module OCEAN_multiplet
     ! if the spin axis is not along + z, then we rotate
     ! TODO: Currently U is built dn/up ordering, but then we have an if statement to 
     !  figure out mapping to fullU (via cms), so maybe it would be better to flip everything
-    if( 1.0_DP - sys%spin_cosTheta .gt. 1.0d-12 ) then
+    if( 1.0_DP - sys%cur_run%spin_cosTheta .gt. 1.0d-12 ) then
       ! cos(theta/2) = sqrt( (1 + cos(theta))/2)
       cosHalfTheta = sqrt( max( 0.5_DP*(1.0_DP + sys%cur_run%spin_cosTheta), 0.0_DP ) )
       sinHalfTheta = sqrt( max( 0.5_DP*(1.0_DP - sys%cur_run%spin_cosTheta), 0.0_DP ) )
