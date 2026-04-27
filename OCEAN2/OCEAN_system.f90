@@ -1008,6 +1008,10 @@ module OCEAN_system
     !
     real(DP) :: nrm, nrmVec(3)
     !
+    ! Defaults
+    cosTheta = 1.0_DP
+    eiphi = cmplx( 1.0_DP, 0.0_DP, DP )
+    !
     nrm = sqrt( dot_product(vec(:),vec(:)) )
     ! only continue if not too small
     if( nrm .gt. sqrt(tiny(nrm)) ) then
