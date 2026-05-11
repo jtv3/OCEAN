@@ -25,7 +25,7 @@ module OCEAN_system
     real(DP)         :: haydockConvergeThreshold
     real(DP)         :: interactionScale
     real(DP)         :: gaussBroaden
-    real(DP)         :: coreExchangeScale = 1.0_DP
+    real(DP)         :: coreExchangeScale 
     real(DP)         :: spin_cosTheta ! For forming a spin quantization axis that isn't \hat{z}
     complex(DP)      :: spin_eiphi    ! \hat{s}^=(sinθcosϕ, sinθsinϕ, cosθ)
     
@@ -505,6 +505,15 @@ module OCEAN_system
 !          write(6,'(A,F12.9)') '  Cos[theta] : ', sys%spin_cosTheta
 !          write(6,'(A,F12.9,X,F12.9)')  '  exp(i phi) : ', sys%spin_eiphi
 !        endif
+      endif
+
+      inquire(file='core_exchange_scale.ipt', exist=exst )
+      if( exst ) then
+        open(unit=99,file='core_exchange_scale.ipt',form='formatted', status='old' )
+        read(99,*) sys%coreExchangeScale
+        close(99)
+      else
+        sys%coreExchangeScale = 1.0_DP
       endif
 
     endif
