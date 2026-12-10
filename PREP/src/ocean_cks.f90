@@ -317,10 +317,25 @@ module ocean_cks
 
     real(DP) :: su, su2
     integer :: i, n
+    logical :: ex
 
     ! in the future we could choose our anuglar grid. At the moment all specpnt.5 all the time
     if( myid .eq. root ) then
-      open( unit=99, file='specpnt.5', form='formatted', status='old' )
+      inquire(file='all_lebedev', exist=ex )
+      if( ex ) then
+        ! File
+        call GrabLebedev( 99, 21, ex )
+!        open( unit=99, file='lebedev.21', form='formatted', status='old' )
+!        write(6,*) 'Lebedev 21'
+      endif
+      if( ex ) then
+        write(6,*) 'Lebedev 21'
+      else
+        open( unit=99, file='specpnt.5', form='formatted', status='old' )
+        write(6,*) 'NO'
+        ierr = 1
+        return
+      endif
       read( 99, * ) n
       allocate( angularGrid( 3, n ), angularWeights( n ) )
 
@@ -879,7 +894,7 @@ module ocean_cks
     !
     pi = 4.0d0 * atan( 1.0d0 )
     !
-    do l = 0, 5
+    do l = 0, 9
        prefs( l ) = dble( 2 * l + 1 ) / ( 4.0d0 * pi )
        lamold = l
        do m = 1, l
@@ -889,7 +904,7 @@ module ocean_cks
        end do
     end do
     !
-    do l = 0, 5
+    do l = 0, 9
        do m = 0, l
           lam = 10 * m + l
           prefs( lam ) = sqrt( prefs( lam ) )
@@ -909,10 +924,10 @@ module ocean_cks
     !
     integer :: lam, j, mm
     real( DP ) :: r, rinv, xred, yred, zred, f
-    real( DP ) :: u, u2, u3, u4, u5
+    real( DP ) :: u, u2, u3, u4, u5, u6
     complex( DP ) :: rm1
     !
-    if ( l .gt. 5 ) stop 'l .gt. 5 not yet allowed'
+    if ( l .gt. 6 ) stop 'l .gt. 6 not yet allowed'
     !
     r = sqrt( x ** 2 + y ** 2 + z ** 2 )
     if ( r .lt. 0.0000000001_dp ) r = 1
@@ -926,6 +941,7 @@ module ocean_cks
     u3 = u * u2
     u4 = u * u3
     u5 = u * u4
+    u6 = u * u5
     !
     rm1 = -1
     rm1 = sqrt( rm1 )
@@ -971,6 +987,21 @@ module ocean_cks
        f = - ( 315 * u4 - 210 * u2 + 15 ) / 8        !51
     case( 05 )
        f =   ( 63 * u5 - 70 * u3 + 15 * u ) / 8      !50
+       !
+    case( 66 )
+       f =   10395                                   !66
+    case( 56 )
+       f = - 10395 * u                               !65
+    case( 46 )
+       f =   ( 10395 * u2 - 945 ) / 2                !64
+    case( 36 )
+       f = - ( 3465 * u3 - 945 * u ) / 2             !63
+    case( 26 )
+       f =   ( 3465 * u4 - 1890 * u2 + 105 ) / 8     !62
+    case( 16 )
+       f = - ( 693 * u5 - 630 * u3 + 105 * u ) / 8   !61
+    case( 06 )
+       f =   ( 231 * u6 - 315 * u4 + 105 * u2 - 5 ) / 16 !60
        !
     case default
        f = 0.0_DP
@@ -1023,5 +1054,56 @@ module ocean_cks
     outMat(:,:) = outMat(:,:) * det
 
   end subroutine inv3x3
+
+  subroutine GrabLebedev( fh, order, success )
+    integer, intent( in ) :: fh, order
+    logical, intent( out ) :: success
+
+    integer :: i, n, m, ierr
+    integer, parameter :: nlebedev = 32
+
+    integer, parameter :: lebedev_order(nlebedev) = [ &
+          3,    5,    7,    9,   11,   13,   15,   17, &
+         19,   21,   23,   25,   27,   29,   31,   35, &
+         41,   47,   53,   59,   65,   71,   77,   83, &
+         89,   95,  101,  107,  113,  119,  125,  131 ]
+
+    integer, parameter :: lebedev_points(nlebedev) = [ &
+          6,   14,   26,   38,   50,   74,   86,  110, &
+        146,  170,  194,  230,  266,  302,  350,  434, &
+        590,  770,  974, 1202, 1454, 1730, 2030, 2354, &
+       2702, 3074, 3470, 3890, 4334, 4802, 5294, 5810 ]
+      
+    success = .false.
+    m = 0  
+    do i = 1, nlebedev
+      if( lebedev_order(i) .eq. order ) then
+        m = lebedev_points(i)
+        exit
+      endif
+    enddo
+    if( m .eq. 0 ) return
+
+    open(unit=fh, file='all_lebedev', form='formatted', status='old', action='read', iostat=ierr)
+    if( ierr .ne. 0 ) return
+
+    do
+      read(fh,*,iostat=ierr) n
+      if( ierr .ne. 0 ) exit
+      if( n .eq. m ) then
+        backspace(fh,iostat=ierr)
+        if( ierr .ne. 0 ) exit
+        success = .true.
+        return
+      endif
+      do i = 1, n
+        read(fh,*,iostat=ierr) 
+        if( ierr .ne. 0 ) exit
+      enddo
+    enddo
+
+    close(fh)
+        
+  end subroutine GrabLebedev
 
 end module ocean_cks

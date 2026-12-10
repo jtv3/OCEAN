@@ -707,7 +707,7 @@ sub buildMKRB
   printf OUT "%.16g  %i\n", $hashRef->{'grid2'}->{'rmax'}, $n;
   for( my $i = 0; $i < $n; $i++ )
   {
-    printf OUT "%s %.16g %.16g %i specpnt\n", $hashRef->{'grid2'}->{'rmode'}[$i], 
+    printf OUT "%s %.16g %.16g %i lebedev\n", $hashRef->{'grid2'}->{'rmode'}[$i], 
               $hashRef->{'grid2'}->{'shells'}[$i], $hashRef->{'grid2'}->{'deltar'}[$i], 
               $hashRef->{'grid2'}->{'ang'}[$i];
 #    print OUT "$hashRef->{'grid2'}->{'rmode'}[$i] $hashRef->{'grid2'}->{'shells'}[$i] "
@@ -729,7 +729,7 @@ sub grabAngFile
   }
   foreach my $key (keys %ang)
   {
-    copy( catfile( $ENV{'OCEAN_BIN'}, "specpnt.$key"), "specpnt.$key" ) or die "Failed to get specpnt.$key\n";
+    copy( catfile( $ENV{'OCEAN_BIN'}, "lebedev.$key"), "lebedev.$key" ) or die "Failed to get lebedev.$key\n";
   }
 
   return 0;

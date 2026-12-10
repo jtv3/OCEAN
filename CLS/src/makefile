@@ -11,13 +11,16 @@ OPTIONS += -fcheck=all -g -fbacktrace
 
 OBJS = newthreey.o newgetprefs.o newgetylm.o getomega.o
 
-all: corex.x corescreen.x
+all: corex.x corescreen.x sij.x
 
 coreScreen.o: coreScreen.f90 ../../Modules/ai_kinds.o
 	$(FC) $(OPTIONS) -c -o coreScreen.o coreScreen.f90 -I../../Modules
 
 corescreen.x: coreScreen.o
 	$(FC) $(OPTIONS) $(LDFLAGS) -o corescreen.x coreScreen.o -I../../Modules
+
+sij.x: Sij.o $(OBJS)
+	$(FC) $(OPTIONS) $(LDFLAGS) -o sij.x Sij.o -I../../Modules $(OBJS)
 
 coreExchange.o: coreExchange.f90 ../../Modules/ai_kinds.o sphsetnx.h.f90 sphsetx.h.f90
 	$(FC) $(OPTIONS) -c -o coreExchange.o coreExchange.f90 -I../../Modules 
@@ -37,8 +40,11 @@ newgetylm.o: newgetylm.f90
 getomega.o: getomega.f90
 	$(FC) $(OPTIONS) -c -o getomega.o getomega.f90
 
+Sij.o: Sij.f90 
+	$(FC) $(OPTIONS) -c -o Sij.o Sij.f90 -I../../Modules
+
 clean:
-	rm -f coreExchange.o coreScreen.o $(OBJS) *.mod corex.x corescreen.x
+	rm -f coreExchange.o coreScreen.o $(OBJS) *.mod corex.x corescreen.x sij.x Sij.o
 	rm -rf *.x.dSYM
 
 install:

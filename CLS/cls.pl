@@ -226,6 +226,7 @@ sub runVWSum
         $EXX = $cls->{'EXX'}->{'edge'}->{$el}->{$j}->{$nl}->{'pot'};
       }
       $cls->{'total'}->{$el}->{$j}->{$nl}->{$rad} -= $ZNL{ $znl };
+      $cls->{'total'}->{$el}->{$j}->{$nl}->{$rad} = sprintf "%.3f", $cls->{'total'}->{$el}->{$j}->{$nl}->{$rad};
       printf OUT  "   %7i   %16.9f  %15.9f  %15.9f  %15.9f %16.7f\n", $j, 
                   $cls->{'V'}->{'edge'}->{$el}->{$j}->{$nl}->{'pot'}*$Ry2eV, 
                   $cls->{'W'}->{$el}->{$j}->{$nl}->{'pot'}->{$rad}*$Ry2eV, $EXX,
@@ -292,6 +293,7 @@ sub runEXX
     writeKmesh( $cod->{'bse'} );
     copy( catfile( $ENV{"OCEAN_BIN"}, 'Pquadrature' ), 'Pquadrature') or die "$!";
     copy( catfile( $ENV{"OCEAN_BIN"}, 'sphpts' ), 'sphpts') or die "$!";
+    copy( catfile( $ENV{"OCEAN_BIN"}, 'lebedev.21' ), 'lebedev.21') or die "$!";
     
     foreach my $z (keys %uniqueZ ) {
       my $prjFile = sprintf( "prjfilez%03i", $z );

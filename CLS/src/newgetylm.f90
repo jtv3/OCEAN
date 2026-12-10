@@ -19,7 +19,7 @@ subroutine newgetylm( l, m, x, y, z, ylm, prefs )
   double precision :: u, u2, u3, u4, u5, u6
   complex( kind = kind( 1.0d0 ) ) :: rm1
   !
-  if ( l .gt. 5 ) stop 'l .gt. 5 not yet allowed'
+  if ( l .gt. 6 ) stop 'l .gt. 6 not yet allowed'
   !
   r = sqrt( x ** 2 + y ** 2 + z ** 2 )
   if ( r .eq. 0.d0 ) r = 1

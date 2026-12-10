@@ -279,7 +279,7 @@ unless( $newPrepData->{'bse'}->{'complete'} )
   writeUmklapp( $newPrepData->{'bse'}, $dftData );
   my $directories = $dftData->{'bse'}->{'directories'};
 
-  my @extraFiles = ("specpnt.5", "Pquadrature", "sphpts" );
+  my @extraFiles = ("specpnt.5", "Pquadrature", "sphpts", "all_lebedev" );
   foreach( @extraFiles )
   {
     copy( catfile( $ENV{'OCEAN_BIN'},$_), $_ ) or die $!;

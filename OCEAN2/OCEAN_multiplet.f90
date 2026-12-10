@@ -708,11 +708,9 @@ module OCEAN_multiplet
           endif
         enddo
       enddo
-!      temp = matmul( cSO, fullU )
-!      cSO = matmul( conjg(transpose(fullU)), temp )
-      ! for holes rotate with U^* H U^T
-      temp = matmul( cSO, transpose(fullU) )
-      cSO = matmul( conjg( fullU ), temp )
+      ! for holes rototate U^T H U^*
+      temp = matmul( cSO, conjg(fullU) )
+      cSO = matmul( transpose(fullU), temp )
       do ic = 1, sys%cur_run%nalpha
         do jc = 1, sys%cur_run%nalpha
           somelr(jc,ic) = real( cSO(jc,ic), DP )

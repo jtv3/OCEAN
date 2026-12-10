@@ -384,6 +384,11 @@ sub grabCoreScreenFiles {
       printf OUT "%f\n", $cls->{'total'}->{$elname}->{$j}->{$nl}->{$rad};
       close OUT;
       $hashRef->{'bse'}->{'cls'}->{$elname}->{$j}->{$nl} = $cls->{'total'}->{$elname}->{$j}->{$nl}->{$rad};
+
+      if( $hashRef->{'bse'}->{'cls'}->{'do_exx'} ) {
+        my $vexx = sprintf "vexx.%2sn%02il%02i.%04i", $elname, $nnum, $lnum, $elnum;
+        copy( catfile( updir(), "CLS", "exx", $vexx ), $vexx );
+      } 
     } else {  # If we don't want CLS then make sure the file is not here
       if( -e "cls.${compactZstring}" )
       {
@@ -617,7 +622,7 @@ sub clsParams {
   print $commonRef->{'cls'}->{'enable'} . "\n";
   $newRef->{'bse'}->{'cls'} = {} unless exists $newRef->{'bse'}->{'cls'};
   copyAndCompare( $newRef->{'bse'}->{'cls'}, $commonRef->{'cls'}, $oldRef->{'bse'}->{'cls'},
-                  $newRef->{'bse'}, [ 'enable' ]  );  
+                  $newRef->{'bse'}, [ 'enable', 'do_exx' ]  );  
 
 }
 
