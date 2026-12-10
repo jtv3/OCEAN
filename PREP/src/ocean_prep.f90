@@ -51,7 +51,7 @@ program ocean_prep
 
   call screen_tk_start( "main" )
   call prep_wvfn_driver( ierr )
-  write(6,*) ierr
+!  write(6,*) ierr
   if( ierr .ne. 0 ) goto 111
   call screen_tk_stop( "main" )
 

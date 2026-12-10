@@ -72,7 +72,7 @@ module prep_wvfn
     call odf_return_my_bands( conBands, ierr, ODF_CONDUCTION )
     if( ierr .ne. 0 ) return
 
-    write(6,*) valBands, conBands
+!    write(6,*) valBands, conBands
 
     if( wantCKS ) then
             nsites = ocean_cks_nsites()
@@ -211,7 +211,7 @@ module prep_wvfn
     allBands = params%brange(2) - params%brange(1) + 1
 
     do i = 1, 2
-        write(6,*) '!!!!!!', i
+!        write(6,*) '!!!!!!', i
 #if 0
         if( ikpt .ne. 0 ) then
           call regular_prep_wvfn_checkFFT( nG, gvecPointer, wantCKS, wantU2, fftGrid, ierr )
