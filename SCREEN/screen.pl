@@ -643,6 +643,7 @@ sub buildMKRB
 
   my $n = 0;
   $n = scalar @{$hashRef->{'grid2'}->{'ang'}} if( scalar @{$hashRef->{'grid2'}->{'ang'}} > $n );
+  $n = scalar @{$hashRef->{'grid2'}->{'atype'}} if( scalar @{$hashRef->{'grid2'}->{'atype'}} > $n );
   $n = scalar @{$hashRef->{'grid2'}->{'deltar'}} if( scalar @{$hashRef->{'grid2'}->{'deltar'}} > $n );
   $n = scalar @{$hashRef->{'grid2'}->{'rmode'}} if( scalar @{$hashRef->{'grid2'}->{'rmode'}} > $n );
   $n = scalar @{$hashRef->{'grid2'}->{'shells'}} if( scalar @{$hashRef->{'grid2'}->{'shells'}} > $n );
@@ -683,6 +684,8 @@ sub buildMKRB
         if( scalar @{$hashRef->{'grid2'}->{'ang'}} <= $i );
     $hashRef->{'grid2'}->{'ang'}[$i] = 7
         if( $hashRef->{'grid2'}->{'ang'}[$i] < 0 || ! $hashRef->{'grid2'}->{'ang'}[$i] =~ m/\d/ );
+    $hashRef->{'grid2'}->{'atype'}[$i] = $hashRef->{'grid2'}->{'atype'}[$i-1]
+        if $i > $#{$hashRef->{'grid2'}->{'atype'}};
     $hashRef->{'grid2'}->{'deltar'}[$i] = $hashRef->{'grid2'}->{'deltar'}[$i-1]
         if( scalar @{$hashRef->{'grid2'}->{'deltar'}} <= $i || $hashRef->{'grid2'}->{'deltar'}[$i] <= 0 );
     $hashRef->{'grid2'}->{'rmode'}[$i] = 'uniform'
@@ -700,16 +703,17 @@ sub buildMKRB
   }
   while( scalar @{$hashRef->{'grid2'}->{'shells'}} > $n ) { pop @{$hashRef->{'grid2'}->{'shells'}} }
   while( scalar @{$hashRef->{'grid2'}->{'ang'}} > $n ) { pop @{$hashRef->{'grid2'}->{'ang'}} }
+  while( scalar @{$hashRef->{'grid2'}->{'atype'}} > $n ) { pop @{$hashRef->{'grid2'}->{'atype'}} }
   while( scalar @{$hashRef->{'grid2'}->{'deltar'}} > $n ) { pop @{$hashRef->{'grid2'}->{'deltar'}} }
-  while( scalar @{$hashRef->{'grid2'}->{'ang'}} > $n ) { pop @{$hashRef->{'grid2'}->{'ang'}} }
+  while( scalar @{$hashRef->{'grid2'}->{'rmode'}} > $n ) { pop @{$hashRef->{'grid2'}->{'rmode'}} }
 
   open OUT, ">", "mkrb_control" or die "Failed to open mkrb_control for writing\n$!";
   printf OUT "%.16g  %i\n", $hashRef->{'grid2'}->{'rmax'}, $n;
   for( my $i = 0; $i < $n; $i++ )
   {
-    printf OUT "%s %.16g %.16g %i lebedev\n", $hashRef->{'grid2'}->{'rmode'}[$i], 
+    printf OUT "%s %.16g %.16g %i %s\n", $hashRef->{'grid2'}->{'rmode'}[$i], 
               $hashRef->{'grid2'}->{'shells'}[$i], $hashRef->{'grid2'}->{'deltar'}[$i], 
-              $hashRef->{'grid2'}->{'ang'}[$i];
+              $hashRef->{'grid2'}->{'ang'}[$i], $hashRef->{'grid2'}->{'atype'}[$i];
 #    print OUT "$hashRef->{'grid2'}->{'rmode'}[$i] $hashRef->{'grid2'}->{'shells'}[$i] "
 #            . "$hashRef->{'grid2'}->{'deltar'}[$i] $hashRef->{'grid2'}->{'ang'}[$i] specpnt\n";
   }
@@ -723,13 +727,16 @@ sub grabAngFile
   my ($hashRef) = @_;
 
   my %ang;
-  foreach( @{$hashRef->{'grid2'}->{'ang'}} )
-  {
-    $ang{ $_ } = 1;
+  for (my $i = 0; $i < scalar(@{$hashRef->{'grid2'}->{'ang'}}); $i++) {
+    my $ang = $hashRef->{'grid2'}->{'ang'}->[$i];
+    my $val = $hashRef->{'grid2'}->{'atype'}->[$i];
+  
+    my $key = sprintf "%s.%i", $val, $ang;
+    $ang{ $key } = 1;
   }
   foreach my $key (keys %ang)
   {
-    copy( catfile( $ENV{'OCEAN_BIN'}, "lebedev.$key"), "lebedev.$key" ) or die "Failed to get lebedev.$key\n";
+    copy( catfile( $ENV{'OCEAN_BIN'}, "$key"), "$key" ) or die "Failed to get $key\n";
   }
 
   return 0;

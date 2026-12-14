@@ -3,6 +3,12 @@
       "con_start" : "i",
       "core" : {
          "broaden" : "f",
+         "cks" : {
+           "angular_grid" : {
+             "quality" : "i",
+             "type" : "s"
+           }
+         },
          "gauss_broaden" : "f",
          "gmres" : {
             "echamp" : "b",
@@ -242,6 +248,7 @@
       },
       "grid" : {
          "ang" : "ai",
+         "atype" : "as",
          "deltar" : "af",
          "lmax" : "i",
          "rmax" : "f",

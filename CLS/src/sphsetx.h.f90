@@ -5,8 +5,7 @@
 ! `License' in the root directory of the present distribution.
 !
 !
-!  open( unit=99, file='sphpts', form='formatted', status='unknown' )
-  open( unit=99, file='lebedev.21', form='formatted', status='old')
+  open( unit=99, file='sphpts', form='formatted', status='unknown' )
   rewind 99
   read ( 99, * ) nsphpt
   allocate( xsph( nsphpt ), ysph( nsphpt ), zsph( nsphpt ), wsph( nsphpt ) )

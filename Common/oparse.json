@@ -3,6 +3,12 @@
       "con_start" : -1,
       "core" : {
          "broaden" : -1,
+         "cks" : {
+           "angular_grid" : {
+             "quality" : 5,
+             "type" : "specpnt"
+           }
+         },
          "gauss_broaden" : 0,
          "gmres" : {
             "echamp" : true,
@@ -294,6 +300,9 @@
             11,
             11,
             5
+         ],
+         "atype" : [
+           "specpnt"
          ],
          "deltar" : [
             0.1,
