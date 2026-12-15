@@ -3,7 +3,7 @@ include ../Makefile.arch
 FILES   = MPI_test.x
 SCRIPTS = ocean.pl parse defaults.pl defaults.h parse.pl edges.pl structure.pl psp_parser.pl \
           oparse.json oparse.type.json oparse.enum.json parseJSON.pl OCEANcompare.pl photon.pl
-AUX = oparse.h Pquadrature specpnt sphpts EvenQuadHalf.txt
+AUX = oparse.h Pquadrature specpnt sphpts EvenQuadHalf.txt all_lebedev all_specpnt
 SPECPNT = specpnt.5 specpnt.6 specpnt.7 specpnt.8 specpnt.9 specpnt.10 \
           specpnt.11 specpnt.12 specpnt.13 specpnt.14 specpnt.15 \
           specpnt.16 specpnt.17 specpnt.18 specpnt.19 specpnt.20 \

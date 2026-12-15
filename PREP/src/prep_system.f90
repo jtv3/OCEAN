@@ -57,9 +57,9 @@ module prep_system
     character(len=128) :: outdir
     character(len=128) :: shiftOutdir
 
-    ! I'm not sure about these 
-    character(len=2), allocatable :: nameCKS( : )
-    integer, allocatable :: indxCKS( : )
+    character(len=7) :: angGridType
+    integer ::          angGridQuality
+
   end type calculation_parameters
 
   type( physical_system ), save :: psys
@@ -190,30 +190,19 @@ module prep_system
 
     call MPI_BCAST( calcParams%makeCKS, 1, MPI_LOGICAL, root, comm, ierr )
     if( ierr .ne. MPI_SUCCESS ) return
+    
+    if( calcParams%makeCKS ) then
+      call MPI_BCAST( calcParams%angGridType, 7, MPI_CHARACTER, root, comm, ierr )
+      if( ierr .ne. MPI_SUCCESS ) return
+      call MPI_BCAST( calcParams%angGridQuality, 1, MPI_INTEGER, root, comm, ierr )
+      if( ierr .ne. MPI_SUCCESS ) return
+    endif
 
     call MPI_BCAST( calcParams%outdir, 128, MPI_CHARACTER, root, comm, ierr )
     if( ierr .ne. MPI_SUCCESS ) return
 
     call MPI_BCAST( calcParams%shiftOutdir, 128, MPI_CHARACTER, root, comm, ierr )
     if( ierr .ne. MPI_SUCCESS ) return
-
-    if( calcParams%makeCKS ) then
-      if( myid .eq. 0 ) nCKS = size( calcParams%indxCKS )
-
-      call MPI_BCAST( nCKS, 1, MPI_INTEGER, root, comm, ierr )
-      if( ierr .ne. MPI_SUCCESS ) return
-
-      if( myid .ne. root ) allocate( calcParams%indxCKS( nCKS ), calcParams%nameCKS( nCKS ) )
-
-      call MPI_BCAST( calcParams%indxCKS, nCKS, MPI_INTEGER, root, comm, ierr )
-      if( ierr .ne. MPI_SUCCESS ) return
-
-      call MPI_BCAST( calcParams%nameCKS, 2*nCKS, MPI_CHARACTER, root, comm, ierr )
-      if( ierr .ne. MPI_SUCCESS ) return
-
-    else
-      if( myid .ne. root ) allocate( calcParams%indxCKS( 0 ), calcParams%nameCKS( 0 ) )
-    endif
 #endif
   end subroutine share_calcParams
 
@@ -389,18 +378,13 @@ module prep_system
       read( 99, * ) nCKS
       if( nCKS .gt. 0 ) then
         calcParams%makeCKS = .true.
-        allocate( calcParams%nameCKS( nCKS ), calcParams%indxCKS( nCKS ) )
-        do i = 1, nCKS
-          read( 99, * ) calcParams%nameCKS( i ), calcParams%indxCKS( i )
-        enddo
+        read( 99, * ) calcParams%angGridType, calcParams%angGridQuality
       else
         calcParams%makeCKS = .false.
-        allocate( calcParams%nameCKS( 0 ), calcParams%indxCKS( 0 ) )
       endif
       close( 99 )
     else
       calcParams%makeCKS = .false.
-      allocate( calcParams%nameCKS( 0 ), calcParams%indxCKS( 0 ) )
     endif
 
     inquire( file='work_dir', exist=ex )

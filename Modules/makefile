@@ -35,6 +35,8 @@ FFT_wrapper.o: ai_kinds.o FFT_wrapper.f90
 
 irreg_grid_check.o: ai_kinds.o ocean_mpi.o irreg_grid_check.f90
 
+OCEAN_angularGrids.o: OCEAN_angularGrids.f90
+
 jlmfft.o: jlmfft.f
 	$(MPIFORT) $(OPTIONS) -c -o jlmfft.o jlmfft.f
 
@@ -83,6 +85,9 @@ screen_opf.o: $(if $(wildcard screen_opf.mod),,FORCE)
 
 screen_timekeeper.mod: screen_timekeeper.o
 screen_timekeeper.o: $(if $(wildcard screen_timekeeper.mod),,FORCE)
+
+ocean_angulargrids.mod: ocean_angulargrids.o
+OCEAN_angularGrids.o: $(if $(wildcard ocean_angulargrids.mod),,FORCE)
 
 .PHONY: FORCE
 FORCE:

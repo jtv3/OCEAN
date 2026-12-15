@@ -213,6 +213,10 @@ if( $cks )
 #    print "  ref check failed\n";
   }
   $newPrepData->{'bse'}->{'cks'}->{'enabled'} = JSON::PP::true;
+  $newPrepData->{'bse'}->{'cks'}->{'quality'} 
+    = $commonOceanData->{'bse'}->{'core'}->{'cks'}->{'angular_grid'}->{'quality'};
+  $newPrepData->{'bse'}->{'cks'}->{'type'} 
+    = $commonOceanData->{'bse'}->{'core'}->{'cks'}->{'angular_grid'}->{'type'};
 
   my $new = 0;
   unless( exists $prepData->{'bse'}->{'cks'} && 
@@ -241,6 +245,15 @@ if( $cks )
         print ": input_hash differs\n" unless( $new );
         $new = 1;
       }
+      foreach my $f ("quality", "type" ) {
+        unless( exists $prepData->{'bse'}->{'cks'}->{'previous'}->{$z}->{$f} &&
+                $prepData->{'bse'}->{'cks'}->{'previous'}->{$z}->{$f}
+                eq $commonOceanData->{'bse'}->{'core'}->{'cks'}->{'angular_grid'}->{$f} ) {
+          print ": $f differs\n" unless( $new );
+          $new = 1;
+          last;
+        }
+      }
     } else {
 #      print "  exists previous fail\n";
       $new = 1;
@@ -250,6 +263,10 @@ if( $cks )
         = $opfData->{'completed'}->{$z}->{'psp_hash'} ;
     $newPrepData->{'bse'}->{'cks'}->{'previous'}->{$z}->{'input_hash'} 
         = $opfData->{'completed'}->{$z}->{'input_hash'} ;
+    foreach my $f ("quality", "type" ) {
+      $newPrepData->{'bse'}->{'cks'}->{'previous'}->{$z}->{$f}
+        = $commonOceanData->{'bse'}->{'core'}->{'cks'}->{'angular_grid'}->{$f};
+    }
   }
   $newPrepData->{'bse'}->{'complete'} = JSON::PP::false if( $new );
 #  print "   new\n" if( $new );
@@ -279,7 +296,7 @@ unless( $newPrepData->{'bse'}->{'complete'} )
   writeUmklapp( $newPrepData->{'bse'}, $dftData );
   my $directories = $dftData->{'bse'}->{'directories'};
 
-  my @extraFiles = ("specpnt.5", "Pquadrature", "sphpts", "all_lebedev" );
+  my @extraFiles = ("specpnt.5", "Pquadrature", "sphpts", "all_lebedev", "all_specpnt" );
   foreach( @extraFiles )
   {
     copy( catfile( $ENV{'OCEAN_BIN'},$_), $_ ) or die $!;
@@ -571,7 +588,8 @@ sub writeOceanPrepInput
 
   open OUT, ">", "prep.cks" or die $!;
   if( $hashRef->{'cks'}->{'enabled'} ) {
-    print OUT "1\nNA 1\n";
+    printf OUT "1\n%s %i\n", $hashRef->{'cks'}->{'type'}, 
+                             $hashRef->{'cks'}->{'quality'};
   } else {
     print OUT "0\n";
   } 

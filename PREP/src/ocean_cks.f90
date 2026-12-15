@@ -309,10 +309,12 @@ module ocean_cks
     endif
   end function ocean_cks_nsites
 
-  subroutine load_angularGrid( lMax, ierr )
+  subroutine load_angularGrid( lMax, gridType, gridQuality, ierr )
     use ocean_mpi, only : myid, root, comm, MPI_INTEGER, MPI_DOUBLE_PRECISION
     use ocean_constants, only  : PI_DP
-    integer, intent( in ) :: lMax
+    use ocean_angulargrids, only : OCEAN_angularGrids_grabGrid
+    integer, intent( in ) :: lMax, gridQuality
+    character(len=*), intent( in ) :: gridType
     integer, intent( inout ) :: ierr
 
     real(DP) :: su, su2
@@ -321,20 +323,12 @@ module ocean_cks
 
     ! in the future we could choose our anuglar grid. At the moment all specpnt.5 all the time
     if( myid .eq. root ) then
-      inquire(file='all_lebedev', exist=ex )
+      call OCEAN_angularGrids_grabGrid(99, gridQuality, ex, gridType )
       if( ex ) then
-        ! File
-        call GrabLebedev( 99, 21, ex )
-!        open( unit=99, file='lebedev.21', form='formatted', status='old' )
-!        write(6,*) 'Lebedev 21'
-      endif
-      if( ex ) then
-        write(6,*) 'Lebedev 21'
+        write(6,*) gridType, gridQuality
       else
         open( unit=99, file='specpnt.5', form='formatted', status='old' )
-        write(6,*) 'NO'
-        ierr = 1
-        return
+        write(6,*) 'Using specpnt.5 fallback'
       endif
       read( 99, * ) n
       allocate( angularGrid( 3, n ), angularWeights( n ) )
@@ -367,7 +361,7 @@ module ocean_cks
 
 
   subroutine ocean_cks_init( ierr )
-    use prep_system, only : physical_system, atoms, psys
+    use prep_system, only : physical_system, atoms, psys, calculation_parameters, calcParams
     use ocean_mpi, only : myid, root, comm, MPI_LOGICAL
     use screen_opf, only : screen_opf_loadAll, screen_opf_largestL
     integer, intent( inout ) :: ierr
@@ -473,7 +467,7 @@ module ocean_cks
     ylmMax = screen_opf_largestL()
 
     ! set up angular grid and pre-load Ylm information
-    call load_AngularGrid( ylmMax, ierr )
+    call load_AngularGrid( ylmMax, calcParams%angGridType, calcParams%angGridQuality, ierr )
     if( ierr .ne. 0 ) return
      
 

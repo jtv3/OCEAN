@@ -731,7 +731,14 @@ sub grabAngFile
     my $ang = $hashRef->{'grid2'}->{'ang'}->[$i];
     my $val = $hashRef->{'grid2'}->{'atype'}->[$i];
   
-    my $key = sprintf "%s.%i", $val, $ang;
+    my $key;
+    if( $val =~ m/lebedev/ ) {
+      $key = 'all_lebedev';
+    } elsif( $val =~ m/specpnt/ ) {
+      $key = 'all_specpnt';
+    } else {
+      $key = sprintf "%s.%i", $val, $ang;
+    }
     $ang{ $key } = 1;
   }
   foreach my $key (keys %ang)

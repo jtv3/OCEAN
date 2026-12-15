@@ -19,7 +19,8 @@ MODOBJS = ../../Modules/ocean_mpi.o ../../Modules/ai_kinds.o ../../Modules/ocean
           ../../Modules/ocean_interpolate.o ../../Modules/periodic.o ../../Modules/screen_timekeeper.o \
           ../../Modules/ocean_legacy_files.o ../../Modules/ocean_qe54_files.o \
           ../../Modules/ocean_qe62_files.o ../../Modules/ocean_dft_files.o ../../Modules/ocean_abi_files.o \
-          ../../Modules/screen_opf.o ../../Modules/ocean_phys.o ../../Modules/FFT_wrapper.o ../../Modules/jlmfft.o
+          ../../Modules/screen_opf.o ../../Modules/ocean_phys.o ../../Modules/FFT_wrapper.o ../../Modules/jlmfft.o \
+					../../Modules/OCEAN_angularGrids.o
 
 install:
 	cp screen_driver.x $(INSTDIR)/
@@ -31,7 +32,7 @@ screen_kxc.o:   screen_kxc.f90 ../../Modules/ai_kinds.o screen_grid.o screen_sit
               ../../Modules/ocean_constants.o ../../Modules/ocean_mpi.o screen_paral.o screen_system.o
 
 screen_grid.o: screen_grid.f90 ../../Modules/ai_kinds.o ../../Modules/ocean_constants.o ../../Modules/ocean_mpi.o \
-						   ocean_quadrature.o ocean_sphericalharmonics.o
+						   ocean_quadrature.o ocean_sphericalharmonics.o ../../Modules/OCEAN_angularGrids.o
 
 screen_system.o: screen_system.f90 ../../Modules/ai_kinds.o ../../Modules/ocean_mpi.o ../../Modules/ocean_phys.o
 

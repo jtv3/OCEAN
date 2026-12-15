@@ -511,6 +511,7 @@ module screen_grid
   subroutine fill_angular_grid( ag, ierr )
     use OCEAN_mpi, only : comm, myid, root, MPI_DOUBLE_PRECISION, MPI_INTEGER, MPI_SUCCESS, MPI_MAX
     use OCEAN_constants, only : PI_DP
+    use OCEAN_angularGrids, only : OCEAN_angularGrids_grabGrid
     type( angular_grid ), intent( inout ) :: ag
     integer, intent( inout ) :: ierr
     !
@@ -525,7 +526,17 @@ module screen_grid
     if( myid .eq. root ) then
 
       write( filnam, '(A7,A1,I0)' ) ag%angle_type, '.', ag%lmax
-      inquire( file=filnam, exist=ex )
+
+      if( ag%angle_type .eq. 'lebedev' .or. ag%angle_type .eq. 'specpnt') then
+        call OCEAN_angularGrids_grabGrid( 99, ag%lmax, ex, ag%angle_type )
+        write(6,*) 'OCEAN_angularGrids_grabGrid', ex
+      else
+        inquire( file=filnam, exist=ex )
+        if( ex ) then 
+          open( unit=99, file=filnam, form='formatted', status='old', IOSTAT=ierr )
+          if( ierr .ne. 0 ) goto 10
+        endif
+      endif
       if( .not. ex ) then
         write(6, * ) trim(filnam), 'not found'
         ag%angle_type = 'specpnt'
@@ -539,10 +550,10 @@ module screen_grid
           ierr = 1258
           goto 11
         endif
+        open( unit=99, file=filnam, form='formatted', status='old', IOSTAT=ierr )
+        if( ierr .ne. 0 ) goto 10
       endif
     
-      open( unit=99, file=filnam, form='formatted', status='old', IOSTAT=ierr )
-      if( ierr .ne. 0 ) goto 10
 
       read( 99, *, iostat=ierr ) ag%nang
       if( ierr .ne. 0 ) goto 10

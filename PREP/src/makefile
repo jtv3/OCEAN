@@ -13,7 +13,7 @@ MODOBJS = ../../Modules/ocean_mpi.o ../../Modules/ai_kinds.o ../../Modules/ocean
           ../../Modules/ocean_legacy_files.o ../../Modules/ocean_qe54_files.o \
           ../../Modules/ocean_qe62_files.o ../../Modules/ocean_dft_files.o ../../Modules/screen_opf.o \
           ../../Modules/ocean_abi_files.o ../../Modules/ocean_phys.o ../../Modules/FFT_wrapper.o \
-          ../../Modules/jlmfft.o ../../Modules/irreg_grid_check.o
+          ../../Modules/jlmfft.o ../../Modules/irreg_grid_check.o ../../Modules/OCEAN_angularGrids.o
 
 install:
 	cp ocean_prep.x $(INSTDIR)/
@@ -29,7 +29,7 @@ prep_wvfn.o:   prep_wvfn.f90 ../../Modules/ocean_dft_files.o ../../Modules/ocean
                prep_system.o
 
 ocean_cks.o:   ocean_cks.f90 ../../Modules/ai_kinds.o ../../Modules/ocean_interpolate.o \
-               ../../Modules/screen_opf.o prep_system.o \
+               ../../Modules/screen_opf.o prep_system.o ../../Modules/OCEAN_angularGrids.o \
                ../../Modules/ocean_constants.o ../../Modules/ocean_dft_files.o ../../Modules/ocean_mpi.o
 
 ocean_tmels.o:   ocean_tmels.f90 ../../Modules/ai_kinds.o ../../Modules/ocean_mpi.o prep_system.o \
