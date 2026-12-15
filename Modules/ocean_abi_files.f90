@@ -1252,6 +1252,7 @@ module ocean_abi_files
     integer, intent( inout ) :: ierr
     !
     integer :: i, nks, ios, close_ios
+    integer :: npool_max, max_ios, max_pools, min_bands
     logical :: ex
 
     nks = nkpt * nspin
@@ -1276,7 +1277,49 @@ module ocean_abi_files
           if( npool .eq. 0 ) ios = -1
         endif
       endif
-      if( ios .ne. 0 ) write( 6, '(A)' ) 'WARNING: npool file was not used; using the default'
+      if( npool .eq. 0 ) then
+        inquire( file='npool.max', exist=ex, iostat=max_ios )
+        if( max_ios .eq. 0 ) then
+          if( ex ) then
+            npool_max = 0
+            open( unit=99, file='npool.max', form='formatted', status='old', action='read', iostat=max_ios )
+            if( max_ios .eq. 0 ) then
+              read( 99, *, iostat=max_ios ) npool_max
+              close( 99, iostat=close_ios )
+              if( close_ios .ne. 0 ) max_ios = close_ios
+            endif
+            if( npool_max .lt. 1 ) max_ios = -1
+            if( max_ios .eq. 0 ) then
+              max_pools = min( inter_nproc, nks )
+              min_bands = min( brange(2)-brange(1)+1, brange(4)-brange(3)+1 )
+
+              ! Keep all pools active and give each rank a band in both ranges.
+              do i = min( npool_max, max_pools ), 1, -1
+                if( mod( inter_nproc, i ) .ne. 0 .or. inter_nproc/i .gt. min_bands ) cycle
+                npool = i
+                exit
+              enddo
+              if( npool .eq. 0 ) then
+                write(6,*) 'WARNING: no compatible pool count at or below npool.max; trying larger counts'
+                do i = min( npool_max, max_pools ) + 1, max_pools
+                  if( mod( inter_nproc, i ) .ne. 0 .or. inter_nproc/i .gt. min_bands ) cycle
+                  npool = i
+                  exit
+                enddo
+              endif
+              if( npool .eq. 0 ) write(6,*) 'WARNING: no compatible pool count for npool.max; using the default'
+            endif
+          endif
+        endif
+        if( max_ios .ne. 0 ) write(6,*) 'WARNING: npool.max file was not used; using the default'
+      endif
+      if( ios .ne. 0 ) then
+        if( npool .eq. 0 ) then
+          write(6,*) 'WARNING: npool file was not used; using the default'
+        else
+          write(6,*) 'WARNING: npool file was not used; using npool.max'
+        endif
+      endif
     endif
 
     call MPI_BCAST( npool, 1, MPI_INTEGER, inter_root, inter_comm, ierr )
