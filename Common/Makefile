@@ -1,6 +1,6 @@
 .PHONY: all clean install instdev
 include ../Makefile.arch
-FILES   =
+FILES   = MPI_test.x
 SCRIPTS = ocean.pl parse defaults.pl defaults.h parse.pl edges.pl structure.pl psp_parser.pl \
           oparse.json oparse.type.json oparse.enum.json parseJSON.pl OCEANcompare.pl photon.pl
 AUX = oparse.h Pquadrature specpnt sphpts EvenQuadHalf.txt
@@ -16,10 +16,13 @@ SPECPNT = specpnt.5 specpnt.6 specpnt.7 specpnt.8 specpnt.9 specpnt.10 \
 
 all: $(FILES)
 
+MPI_test.x: MPI_test.f90
+	$(MPIFORT) $(OPTIONS) -o $@ $<
+
 clean:
 	rm -f $(FILES)
 
-install:
+install: $(FILES)
 	cp $(SCRIPTS) $(FILES) $(AUX) $(SPECPNT) $(INSTDIR)
 
 instdev:
