@@ -117,7 +117,7 @@ copyAndCompare( $newPrepData->{'bse'}, $dftData->{'scf'}, $prepData->{'bse'},
 my $fake->{ 'complete' } = JSON::PP::false;
 $newPrepData->{'computer'} = {};
 copyAndCompare( $newPrepData->{'computer'}, $commonOceanData->{'computer'}, $prepData->{'computer'},
-                $fake, [ 'para_prefix' ] );
+                $fake, [ 'para_prefix', 'io_count' ] );
 
 
 
@@ -330,6 +330,11 @@ unless( $newPrepData->{'bse'}->{'complete'} )
     symlink( catdir( updir(), updir(), "OPF", "zpawinfo" ), "zpawinfo" ) == 1 or die "Failed to link zpawinfo\n$!";
   }
 
+  if( $newPrepData->{'computer'}->{'io_count'} > 0 ) {
+    open OUT, '>', 'npool.max';
+    printf OUT "%i\n", $newPrepData->{'computer'}->{'io_count'};
+    close OUT;
+  }
 
   print "$newPrepData->{'computer'}->{'para_prefix'} $ENV{'OCEAN_BIN'}/ocean_prep.x > ocean_prep.log 2>&1\n";
   system("$newPrepData->{'computer'}->{'para_prefix'} $ENV{'OCEAN_BIN'}/ocean_prep.x > ocean_prep.log 2>&1" );

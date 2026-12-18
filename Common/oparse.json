@@ -172,6 +172,7 @@
       "energy" : null
    },
    "computer" : {
+      "io_count" : -1,
       "para_prefix" : "#",
       "ser_prefix" : "!"
    },

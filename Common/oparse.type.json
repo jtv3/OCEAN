@@ -138,6 +138,7 @@
       "energy" :"af" 
    },
    "computer" : {
+      "io_count" : "i",
       "para_prefix" : "S",
       "ser_prefix" : "S"
    },
